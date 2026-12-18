@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Laboratorium 3 - Bezpieczeństwo, ACL i Router</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f6f9; color: #222; }
+        .box { background: #fff; padding: 18px; margin-bottom: 18px; border-radius: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+        .ok { color: #1e8449; font-weight: bold; }
+        .err { color: #c0392b; font-weight: bold; }
+        code, pre { background: #eef1f5; padding: 8px; border-radius: 4px; display: block; overflow-x: auto; }
+        input, button { padding: 7px 10px; margin: 4px 0; }
+        .links a { margin-right: 12px; }
+    </style>
+</head>
+<body>
+    <h1>Laboratorium 3 — Formularze, ACL, Sensor i Router</h1>
+
+    <div class="box">
+        <h2>1. Weryfikacja formularza logowania (HTTPS, 2FA, blokada po błędach, SQLi)</h2>
+        <p>
+            Protokół połączenia: <strong>{{ is_https ? 'HTTPS (OK)' : 'HTTP (brak HTTPS)' }}</strong>
+            {% if not is_https %}
+                <span class="err">— Logowanie przez zwykłe HTTP jest blokowane zgodnie z wymogiem HTTPS (do testów lokalnych użyj <code>?allow_http_test=1</code>).</span>
+            {% endif %}
+        </p>
+
+        {% if auth_message %}
+            <p class="{{ auth_ok ? 'ok' : 'err' }}">{{ auth_message }}</p>
+        {% endif %}
+
+        <form method="post" action="/?service={{ route_info.service }}&category={{ route_info.category }}{% if allow_http_test %}&allow_http_test=1{% endif %}">
+            <label>Login lub e-mail:</label><br>
+            <input type="text" name="login" value="{{ last_login }}" placeholder="np. admin lub ' OR '1'='1" required><br>
+            <label>Hasło:</label><br>
+            <input type="password" name="password" placeholder="Hasło" required><br>
+            <label>Kod 2FA z e-maila (po 1. kroku):</label><br>
+            <input type="text" name="token_2fa" placeholder="np. 123456"><br>
+            <label>Tylko cyfry (test filtracji liczb):</label><br>
+            <input type="text" name="only_digits" value="{{ last_digits }}" placeholder="np. 123abc45"><br>
+            <button type="submit" name="action_type" value="login_step1">Wyślij formularz / Wyślij token 2FA</button>
+            <button type="submit" name="action_type" value="verify_2fa">Potwierdź token 2FA</button>
+        </form>
+
+        {% if generated_token_demo %}
+            <p class="ok">Wygenerowano token 2FA (zapisany także w <code>storage/mail_2fa.log</code>): <code>{{ generated_token_demo }}</code></p>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>2. Router usługi i lista ACL</h2>
+        <p class="links">
+            Testy routingu (z filtracją parametrów):
+            <a href="/?service=reports&category=monthly&code=42abc{% if allow_http_test %}&allow_http_test=1{% endif %}">?service=reports (dozwolona)</a>
+            <a href="/?service=system_log&category=login&code=99x{% if allow_http_test %}&allow_http_test=1{% endif %}">?service=system_log&category=login (tylko admin)</a>
+            <a href="/?service=legacy_mod&category=test{% if allow_http_test %}&allow_http_test=1{% endif %}">?service=legacy_mod (nieaktywna)</a>
+        </p>
+        <p class="{{ route_info.allowed ? 'ok' : 'err' }}">{{ route_info.status }}</p>
+        <p>Przefiltrowane parametry URL: <code>service={{ route_info.service }} | category={{ route_info.category }} | code(cyfry)={{ route_info.code }}</code></p>
+        <p>Aktualny kontekst ACL (<code>whoAmI()</code>): <code>{{ acl_who_am_i }}</code></p>
+    </div>
+
+    <div class="box">
+        <h2>3. Klasa Sensor (WhichBrowser) i dziennik zdarzeń</h2>
+        <ul>
+            <li><strong>isLocal():</strong> {{ sensor_info.is_local ? 'TAK (lokalny)' : 'NIE' }}</li>
+            <li><strong>addrIp():</strong> {{ sensor_info.ip }}</li>
+            <li><strong>browser():</strong> {{ sensor_info.browser }}</li>
+            <li><strong>system():</strong> {{ sensor_info.os }}</li>
+            <li><strong>genFingerprint('sha512'):</strong> <code>{{ sensor_info.fingerprint }}</code></li>
+        </ul>
+        <h3>Ostatnie wpisy w dzienniku (<code>storage/security_events.log</code>):</h3>
+        <pre>{{ recent_logs }}</pre>
+    </div>
+</body>
+</html>

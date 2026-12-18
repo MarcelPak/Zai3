@@ -1,0 +1,20 @@
+{
+  "users": {
+    "1": {
+      "userName": "admin",
+      "groupId": 1,
+      "groupName": "administratorzy",
+      "services": ["system_log", "users_manage", "reports"]
+    },
+    "2": {
+      "userName": "jan.kowalski",
+      "groupId": 2,
+      "groupName": "uzytkownicy",
+      "services": ["reports"]
+    }
+  },
+  "groups": {
+    "1": ["system_log", "users_manage", "reports"],
+    "2": ["reports"]
+  }
+}
